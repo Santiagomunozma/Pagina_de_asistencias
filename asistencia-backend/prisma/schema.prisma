@@ -1,0 +1,74 @@
+    generator client {
+      provider = "prisma-client-js"
+    }
+
+    datasource db {
+      provider  = "postgresql"
+      url       = env("DATABASE_URL")
+    }
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+    model Student {
+      id        String   @id @default(uuid())
+      name      String
+      lastName  String
+      createdAt DateTime @default(now())
+      updatedAt DateTime @updatedAt
+
+      group   Group?   @relation(fields: [groupId], references: [id])
+      groupId String?  @map("group_id")
+  attendances Attendance[]
+
+      @@map("students")
+    }
+
+    model Group {
+      id        String   @id @default(uuid())
+      name      String   @unique 
+      room      String?  
+      createdAt DateTime @default(now())
+      updatedAt DateTime @updatedAt
+
+      students  Student[] 
+  schedules Schedule[]
+
+      @@map("groups")
+    }
+
+model Schedule {
+  id        String   @id @default(uuid())
+  groupId   String   @map("group_id")
+  dayOfWeek Int
+  startTime String
+  endTime   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  group       Group       @relation(fields: [groupId], references: [id])
+  attendances Attendance[]
+
+  @@index([groupId])
+  @@map("schedules")
+}
+
+model Attendance {
+  id         String           @id @default(uuid())
+  date       DateTime
+  status     AttendanceStatus
+  studentId  String           @map("student_id")
+  scheduleId String           @map("schedule_id")
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  student  Student  @relation(fields: [studentId], references: [id])
+  schedule Schedule @relation(fields: [scheduleId], references: [id])
+
+  @@unique([studentId, scheduleId, date])
+  @@index([scheduleId, date])
+  @@map("attendances")
+}
