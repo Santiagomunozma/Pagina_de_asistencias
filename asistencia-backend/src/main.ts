@@ -1,26 +1,34 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common'; // <-- Importar
+import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // 1. Prefijo Global de API (ej. http://localhost:3000/api/...)
+  // Prefijo Global de API
   app.setGlobalPrefix('api');
 
-  // 2. Activar Validación Global para DTOs
+  // Validación Global para DTOs
   app.useGlobalPipes(new ValidationPipe({
-    whitelist: true, // No permite propiedades que no estén en el DTO
-    forbidNonWhitelisted: true, // Lanza error si se envían propiedades no permitidas
-    transform: true, // Transforma los payloads a las clases DTO
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
   }));
 
-  // 3. Habilitar CORS para el frontend local
+  // CORS - permite frontend local y en producción
+  const allowedOrigins = process.env.CORS_ORIGINS
+    ? process.env.CORS_ORIGINS.split(',')
+    : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
   app.enableCors({
-    origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
+    origin: allowedOrigins,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    credentials: true,
   });
 
-  await app.listen(3000);
-  console.log(`Application is running on: ${await app.getUrl()}`);
+  // Puerto dinámico para producción
+  const port = process.env.PORT || 3000;
+  await app.listen(port);
+  console.log(`Application is running on port ${port}`);
 }
 bootstrap();
